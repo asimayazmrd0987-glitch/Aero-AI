@@ -30,7 +30,7 @@ document
   .querySelectorAll("[data-icon]")
   .forEach((b) => icon(b, b.dataset.icon));
 let enabled = true,
-  player,
+  speech = new LiveSpeech(),
   locked = false,
   models = [],
   chatModel = "",
@@ -50,13 +50,56 @@ async function post(path, data = {}) {
   if (!res.ok) throw Error(r.error || "Request failed.");
   return r;
 }
-function say(name) {
-  player?.pause();
-  if (!enabled || !name) return;
-  player = new Audio("/voice/" + name + ".wav");
-  player.play().catch(() => {
-    $("status").textContent = "Click the Arrow logo to enable audio.";
-  });
+function say(text, force = false) {
+  const id = speech.begin(enabled || force);
+  speech.push(id, text, true);
+}
+async function streamAnswer(data) {
+  const id = speech.begin(enabled);
+  const item = log("");
+  const output = item.lastChild;
+  let text = "",
+    tail = "",
+    done = false;
+  try {
+    const res = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Arrow": session },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok)
+      throw Error((await res.json()).error || "Unable to start the model.");
+    const reader = res.body.getReader(),
+      decoder = new TextDecoder();
+    while (!done) {
+      const result = await reader.read();
+      if (result.done) break;
+      const rows = (
+        tail + decoder.decode(result.value, { stream: true })
+      ).split("\n");
+      tail = rows.pop();
+      for (const line of rows) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line);
+        if (event.error) throw Error(event.error);
+        if (event.text) {
+          text += event.text;
+          output.appendData(event.text);
+          historyBox.scrollTop = historyBox.scrollHeight;
+          speech.push(id, event.text);
+        }
+        if (event.done) done = true;
+      }
+    }
+    if (!done || !text.trim())
+      throw Error("Ollama did not finish a text answer. Check your model.");
+    speech.push(id, "", true);
+    response({ text, answer: true }, item);
+  } catch (e) {
+    if (!text) item.remove();
+    if (id === speech.generation) speech.stop();
+    throw e;
+  }
 }
 function el(tag, text, parent = content) {
   const e = document.createElement(tag);
@@ -99,7 +142,7 @@ function error(e) {
       : e.message,
     "error",
   );
-  say("issue");
+  say(e.message);
 }
 async function job(label, task) {
   if (locked) return;
@@ -117,11 +160,12 @@ async function job(label, task) {
     document.body.classList.remove("listening");
   }
 }
-function response(r) {
-  const e = log(r.text);
-  say(r.voice);
+function response(r, existing) {
+  const e = existing || log(r.text);
+  if (!existing) say(r.text);
   if (r.note) el("pre", r.note, e);
-  if (r.voice === "answer") {
+  if (r.answer) {
+    btn("Read aloud", () => say(r.text, true), false, e);
     btn(
       "Open answer in Notepad",
       () =>
@@ -326,13 +370,11 @@ function preview(image, w, h, q) {
       close();
       log(text, "user");
       job("Analyzing the snapshot locally…", async () =>
-        response(
-          await post("ask", {
-            model: visionModel,
-            image: data.split(",")[1],
-            question: text,
-          }),
-        ),
+        streamAnswer({
+          model: visionModel,
+          image: data.split(",")[1],
+          question: text,
+        }),
       );
     },
     true,
@@ -344,12 +386,12 @@ function execute(t) {
   if (!text || locked) return;
   close();
   $("command").value = "";
-  player?.pause();
+  speech.stop();
   log(text, "user");
   job("Working…", async () => {
     const result = await post("command", { text });
     if (result.request === "screen") {
-      say("screen");
+      say("Choose the window you would like me to explain.");
       screenDialog(result.question);
       return;
     }
@@ -358,13 +400,14 @@ function execute(t) {
         const item = log(
           "This needs a local chat model, or try a command from the list.",
         );
+        say("Please select a local chat model first.");
         btn("View commands", help, false, item);
         btn("Set up AI", modelSettings, false, item);
         historyBox.scrollTop = historyBox.scrollHeight;
         return;
       }
       $("status").textContent = "Asking " + chatModel + " locally…";
-      response(await post("ask", { model: chatModel, question: text }));
+      await streamAnswer({ model: chatModel, question: text });
       return;
     }
     response(result);
@@ -372,7 +415,7 @@ function execute(t) {
 }
 function listen() {
   if (locked || dialog.open) return;
-  player?.pause();
+  speech.stop();
   document.body.classList.add("listening");
   let heard = "";
   job("Listening for one command…", async () => {
@@ -444,15 +487,53 @@ $("settings").onclick = () => {
   el("b", "Reid Hollis · English (United States)");
   el(
     "p",
-    "Microphone access runs once per click. Spoken replies are recorded confirmations. New AI answers are displayed as text.",
+    "Arrow reads answers as sentences arrive. The microphone listens once per click. Press Escape to stop the voice without interrupting the text.",
   );
+  const mode = el("select", "");
+  mode.setAttribute("aria-label", "Speech engine");
+  if (speech.neural)
+    mode.add(new Option("Piper · US English (local)", "neural"));
+  mode.add(new Option("Local Windows voice", "system"));
+  mode.value = speech.preferNeural ? "neural" : "system";
+  mode.onchange = () => {
+    speech.stop();
+    speech.preferNeural = mode.value === "neural";
+  };
+  if (!speech.neural)
+    el(
+      "p",
+      "Run Install-Voice.bat, then restart Arrow to enable neural speech.",
+    );
+  const speedLabel = el("label", "Voice speed");
+  const speed = el("input", "", speedLabel);
+  speed.type = "range";
+  speed.min = "0.75";
+  speed.max = "1.35";
+  speed.step = "0.05";
+  speed.value = speech.speed;
+  const rate = el("span", speech.speed.toFixed(2) + "×", speedLabel);
+  speed.oninput = () => {
+    speech.speed = Number(speed.value);
+    rate.textContent = speech.speed.toFixed(2) + "×";
+  };
   const label = el("label", "Run confident speech matches automatically ");
   const check = el("input", "", label);
   check.type = "checkbox";
   check.checked = auto;
   check.onchange = () => (auto = check.checked);
-  btn("Play welcome", () => say("hello"));
-  btn("Test voice", () => say("ready"));
+  btn("Play welcome", () =>
+    say("Hey, Reid Hollis! What can I help you with today?"),
+  );
+  btn("Test voice", () =>
+    say(
+      "Reid Hollis, the current time is " +
+        new Date().toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      true,
+    ),
+  );
   btn("Local models", modelSettings);
   btn("Command list", help);
   btn("Organize files", files);
@@ -477,17 +558,20 @@ $("mic").onclick = listen;
 $("files").onclick = files;
 $("models").onclick = modelSettings;
 $("help").onclick = help;
-$("orb").onclick = () => say("hello");
+$("orb").onclick = () =>
+  say("Hey, Reid Hollis! What can I help you with today?");
 $("sound").onclick = () => {
   enabled = !enabled;
   icon($("sound"), enabled ? "audio" : "mute");
-  $("sound").title = enabled
-    ? "Mute spoken confirmations"
-    : "Enable spoken confirmations";
-  say("hello");
+  $("sound").title = enabled ? "Mute live speech" : "Enable live speech";
+  speech.stop();
 };
+$("stopVoice").onclick = () => speech.stop();
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") speech.stop();
+});
 $("clear").onclick = () => {
-  player?.pause();
+  speech.stop();
   historyBox.replaceChildren();
   $("command").value = "";
   $("hero").hidden = false;
@@ -501,7 +585,7 @@ $("off").onclick = async () => {
   if (confirm("Stop Arrow Desktop?")) {
     try {
       await post("shutdown");
-      player?.pause();
+      speech.stop();
       document.body.replaceChildren();
       el("p", "Arrow is stopped. You can close this window.", document.body);
     } catch (e) {

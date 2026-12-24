@@ -1,4 +1,4 @@
-"""Loopback-only Windows 10 assistant. No third-party Python packages."""
+"""Loopback-only Windows 10 assistant. Optional offline neural speech."""
 
 import base64
 import json
@@ -11,7 +11,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from actions import SYSTEM, Organizer, act, browser_path, parse, note
+from actions import SYSTEM, Organizer, act, browser_path, note
+import live_voice
 
 ROOT = Path(__file__).resolve().parent
 organizer = Organizer()
@@ -62,7 +63,7 @@ def bounded(value, limit=2000):
     return value.strip()
 
 
-def ask(d):
+def build_chat(d):
     name = bounded(d.get("model"), 180)
     if name not in models():
         raise ValueError("Choose an installed local model.")
@@ -90,20 +91,35 @@ def ask(d):
             + question
         )
     messages = [{"role": "system", "content": prompt}, msg]
-    data = ollama(
-        "chat",
-        dict(
-            model=name,
-            messages=messages,
-            stream=False,
-            options={"num_ctx": 4096, "num_predict": 450, "temperature": 0.25},
-        ),
-        240,
+    return dict(
+        model=name,
+        messages=messages,
+        stream=True,
+        options={"num_ctx": 4096, "num_predict": 450, "temperature": 0.25},
     )
-    answer = data.get("message", {}).get("content", "").strip()
-    if not answer:
-        raise ValueError("No answer was returned. Try another local model.")
-    return {"text": answer, "voice": "answer"}
+
+
+def ollama_tokens(payload):
+    req = urllib.request.Request(
+        "http://127.0.0.1:11434/api/chat",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with opener.open(req, timeout=240) as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("error"):
+                raise ValueError(
+                    "Model rejected the request. Check its capabilities and memory."
+                )
+            text = row.get("message", {}).get("content")
+            if text:
+                yield text
+            if row.get("done"):
+                return
+    raise ValueError("Model disconnected before finishing.")
 
 
 def listen():
@@ -145,44 +161,19 @@ def listen():
 def dispatch(path, d):
     if path == "save-note":
         note(bounded(d.get("text"), 32000))
-        return {
-            "text": "Saved the answer as a new note and launched Notepad.",
-            "voice": "note",
-        }
+        return {"text": "Saved the answer as a new note and launched Notepad."}
     if path == "shutdown":
         return {"text": "Arrow has stopped."}
     if path == "listen":
         return listen()
     if path == "models":
         return {"models": models()}
-    if path == "ask":
-        return ask(d)
     if path == "apply":
-        r = organizer.apply(bounded(d.get("token"), 60))
-        r["voice"] = (
-            "check"
-            if "Skipped 0." not in r["text"]
-            else ("undo" if r["text"].startswith("Restored") else "moved")
-        )
-        return r
+        return organizer.apply(bounded(d.get("token"), 60))
     if path == "finish":
         return organizer.finish(d.get("scope"))
     if path == "command":
-        text = bounded(d.get("text"))
-        cmd, arg = parse(text)
-        r = act(text, organizer)
-        r["voice"] = {
-            "hello": "hello",
-            "chrome": "chrome",
-            "note": "agenda" if "agenda" in text.lower() else "note",
-            "plan": "review" if r.get("plan") else "check",
-            "undo": "review" if r.get("plan") else "check",
-            "youtube": "youtube" if arg else "ok",
-            "screen": "screen",
-            "folder": "folder",
-            "time": "check",
-        }.get(cmd, "ok")
-        return r
+        return act(bounded(d.get("text")), organizer)
     raise ValueError("Unknown request.")
 
 
@@ -218,19 +209,44 @@ class Handler(BaseHTTPRequestHandler):
             "/style.css": ("style.css", "text/css"),
             "/arrow.svg": ("arrow.svg", "image/svg+xml"),
         }
-        assets.update(
-            {
-                "/voice/" + p.name: ("voice/" + p.name, "audio/wav")
-                for p in (ROOT / "voice").glob("*.wav")
-            }
-        )
+        assets["/speech.js"] = ("speech.js", "text/javascript; charset=utf-8")
         if self.path not in assets:
             return self.reply(404, {})
         file, mime = assets[self.path]
         b = (ROOT / file).read_bytes()
         if file == "index.html":
-            b = b.replace(b"__TOKEN__", TOKEN.encode())
+            b = b.replace(b"__TOKEN__", TOKEN.encode()).replace(
+                b"__NEURAL__", b"yes" if live_voice.installed() else b"no"
+            )
         self.reply(200, b, mime)
+
+    def chat_stream(self, payload):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+
+        def emit(event):
+            self.wfile.write((json.dumps(event) + "\n").encode())
+            self.wfile.flush()
+
+        try:
+            for token in ollama_tokens(payload):
+                emit({"text": token})
+            emit({"done": True})
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except (OSError, ValueError, TypeError, AttributeError):
+            try:
+                emit(
+                    {
+                        "error": "Generation stopped. Check Ollama and the selected model."
+                    }
+                )
+            except OSError:
+                pass
 
     def do_POST(self):
         if (
@@ -248,6 +264,16 @@ class Handler(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(n))
             if not isinstance(d, dict):
                 raise ValueError("Invalid request.")
+            if self.path == "/ask":
+                return self.chat_stream(build_chat(d))
+            if self.path == "/speech":
+                return self.reply(
+                    200,
+                    live_voice.synthesize(
+                        bounded(d.get("text"), 550), float(d.get("speed", 1))
+                    ),
+                    "audio/wav",
+                )
             r = dispatch(self.path[1:], d)
             self.reply(200, r)
             if self.path == "/shutdown":
@@ -257,6 +283,8 @@ class Handler(BaseHTTPRequestHandler):
                 400,
                 {"error": str(e) if isinstance(e, ValueError) else "Invalid request."},
             )
+        except (BrokenPipeError, ConnectionResetError):
+            return
         except (OSError, subprocess.SubprocessError):
             self.reply(
                 400,
@@ -289,6 +317,8 @@ def run():
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            live_voice.shutdown()
 
 
 if __name__ == "__main__":

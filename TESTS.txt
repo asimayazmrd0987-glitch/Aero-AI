@@ -1,21 +1,34 @@
-Arrow Desktop verification
+Arrow Desktop Live Voice | Verification
 
-Executed on Linux using Python 3.12 and headless Chromium.
-Run core tests from the extracted folder with python -m unittest discover -s tests -v.
-14 tests passed. Cases include command parsing, name and agenda content, a
-real temporary note with a mocked launch, encoded search URLs, move/undo,
-changed files, destination collisions, link handling, local model filtering,
-a mocked image request, WAV integrity and loopback HTTP authorization.
+Linux test environment, CPython 3.12, headless Chromium.
 
-Chromium tests passed for the home screen, welcome playback, seven demo moves,
-undo, screenshot selection and preview, voice settings and an image response
-saved through a mocked Notepad function. For the optional browser check install
-Playwright and its Chromium browser in a separate development environment.
-Run python tests/browser_check.py from the project root. CHROMIUM_PATH can
-override the test browser executable. No test packages are needed to run Arrow.
+18 unit and integration tests passed. Run from the extracted folder:
+    python -m unittest discover -s tests -v
 
-Not verified on a Windows machine: batch startup, Windows PowerShell speech
-recognition, physical microphone, native browser, Explorer and Notepad launches,
-Windows folder redirection and the OS display picker. No live Ollama inference
-or actual web search was run. The browser check uses a simulated local model.
-Use Check-Setup.bat and rehearse with demo data before filming.
+Checks include command parsing, name and note creation, mocked launches, URL
+encoding, preview and undo, changed files, collisions, symlinks, model filters,
+image payloads, token reading and interrupted streams, voice speed bounds,
+absence of recorded replies and HTTP authorization.
+
+The Python installer downloaded and verified the LJSpeech medium weights and
+loaded the real Piper engine. Windows x64 wheel resolution was checked for
+Python 3.12. Browser testing used Piper with a simulated Ollama token stream
+and a simulated Notepad launch. A test held back the rest of the answer until
+the first sentence began playing. Checks include decimal boundaries, final
+text without punctuation, replay, Escape, mute, image answers, voice controls,
+seven demo file moves and undo. These tests check actual synthesis, decoding
+and browser playback state. They do not measure subjective voice quality.
+
+To reproduce browser checks in Windows Command Prompt after Install-Voice.bat:
+    .venv\Scripts\python -m pip install playwright
+    .venv\Scripts\python -m playwright install chromium
+    .venv\Scripts\python tests\browser_check.py
+
+The test-only browser dependency is optional. CHROMIUM_PATH may override the
+browser executable. The browser test uses a temporary demo folder.
+
+Not run on Windows hardware. Windows launchers, the Windows speech fallback,
+physical speakers, microphone, screen chooser, native program launches and
+performance alongside a live Ollama model are unverified. For a live test,
+run Check-Setup.bat, open Arrow, then Settings > Test voice. Ask the local AI
+for three sentences, interrupt it with Escape, and replay with Read aloud.

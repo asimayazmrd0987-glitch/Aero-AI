@@ -1,4 +1,4 @@
-import unittest, sys, tempfile, os, wave, json, threading, urllib.request, urllib.error
+import unittest, sys, tempfile, json, threading, urllib.request, urllib.error
 from unittest.mock import patch
 from pathlib import Path
 
@@ -127,21 +127,53 @@ class Desktop(unittest.TestCase):
             side_effect=[
                 {"models": [{"name": "vision"}]},
                 {"capabilities": ["vision"]},
-                {"message": {"content": "fixture response"}},
             ],
-        ) as model:
-            self.assertEqual(
-                s.ask(dict(model="vision", question="what?", image="/9j/"))["text"],
-                "fixture response",
-            )
-            self.assertEqual(model.call_args[0][1]["messages"][-1]["images"], ["/9j/"])
+        ):
+            payload = s.build_chat(dict(model="vision", question="what?", image="/9j/"))
+            self.assertTrue(payload["stream"])
+            self.assertEqual(payload["messages"][-1]["images"], ["/9j/"])
 
-    def test_audio(self):
-        files = list((s.ROOT / "voice").glob("*.wav"))
-        self.assertEqual(len(files), 15)
-        for p in files:
-            with wave.open(str(p)) as f:
-                self.assertGreater(f.getnframes(), f.getframerate() * 0.5)
+    def test_no_recordings(self):
+        self.assertFalse(list(s.ROOT.rglob("*.wav")))
+        self.assertFalse(list(s.ROOT.rglob("*.mp3")))
+
+    def test_token_reader(self):
+        from io import BytesIO
+
+        rows = [
+            {"message": {"content": "Hello "}},
+            {"message": {"content": "Reid."}, "done": True},
+        ]
+        with patch.object(
+            s.opener,
+            "open",
+            return_value=BytesIO(b"\n".join(json.dumps(row).encode() for row in rows)),
+        ):
+            self.assertEqual(list(s.ollama_tokens({})), ["Hello ", "Reid."])
+
+    def test_interrupted_stream(self):
+        from io import BytesIO
+
+        with patch.object(
+            s.opener, "open", return_value=BytesIO(b'{"message":{"content":"partial"}}')
+        ):
+            self.assertRaises(ValueError, list, s.ollama_tokens({}))
+
+    def test_bad_speed(self):
+        self.assertRaises(ValueError, s.live_voice.synthesize, "test", 5)
+
+    def test_remote_model_rejected(self):
+        with patch.object(
+            s,
+            "ollama",
+            side_effect=[
+                {"models": [{"name": "alias"}]},
+                {"remote_host": "example.invalid"},
+            ],
+        ):
+            self.assertRaises(
+                ValueError, s.build_chat, dict(model="alias", question="what?")
+            )
 
     def test_server(self):
         with s.ThreadingHTTPServer(("127.0.0.1", 0), s.Handler) as server:

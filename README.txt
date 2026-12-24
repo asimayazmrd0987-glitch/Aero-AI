@@ -1,4 +1,4 @@
-ARROW DESKTOP  |  WINDOWS 10 EDITION
+ARROW DESKTOP  |  WINDOWS 10 LIVE VOICE EDITION
 Personal assistant for Reid Hollis  |  English (United States)
 
 START HERE
@@ -6,9 +6,10 @@ START HERE
 1. Extract the entire ZIP. Keep Start-Arrow.bat and the app folder together.
 2. Install 64-bit Python 3.12 with the Python launcher. Check Add Python to PATH.
    https://www.python.org/downloads/windows/
-   Python 3.10+ is required. No pip packages are needed for everyday use.
+   Select Python 3.12 x64 for the neural voice environment.
 3. Install Chrome for the Chrome demo. Edge can host the app and open searches.
-4. Run Check-Setup.bat to check Python and Windows speech recognition.
+4. Double-click Install-Voice.bat. Wait for the neural voice success message.
+   Run Check-Setup.bat to check Python and Windows speech recognition.
 5. Double-click Start-Arrow.bat. Keep its console window open in the background.
    If the window does not appear, copy the local URL printed in the console into
    Edge or Chrome. Use the power button to stop the server, or press Ctrl+C in
@@ -17,7 +18,7 @@ START HERE
    or Ctrl + Space while Arrow has focus. Wait a moment for recognition to
    initialize, then speak one command. Press Enter to run a typed command.
 
-The app uses the Python standard library and Windows components. You do not
+The app uses Windows components, Python and Piper for neural speech. You do not
 need a subscription, API key, Docker, Node.js or administrator privileges.
 This is a standalone desktop assistant and does not need the earlier Arrow AI
 web project. The application window is a local webpage hosted on your computer.
@@ -34,10 +35,31 @@ Low-confidence recognition goes to the composer for review. Under Settings,
 uncheck automatic speech execution to review every recognized command.
 If recognition is blocked on a managed PC, use typed commands instead.
 
-15 built-in American English voice clips provide offline acknowledgments.
-These are AI-generated recordings. They are triggered by specific events.
-Long model answers and variable details such as file counts are displayed
-as text. The speaker button mutes confirmations. The logo plays the greeting.
+LIVE SPEECH
+
+Run Install-Voice.bat once from a writable folder while connected to the
+internet. This sets up .venv and downloads the US English LJSpeech medium
+voice into models. Arrow verifies the model and configuration before use.
+Use Start-Arrow.bat each time afterward. If you move the project, reinstall
+the voice in a fresh extracted folder. You do not need a paid voice service.
+
+Click Settings > Test voice. It reads the current time. Change the speed from
+0.75x to 1.35x. Select Piper for neural speech or an English Windows voice
+available locally in Edge or Chrome. If the neural engine is missing or fails,
+Arrow tries a local browser voice. Windows voices may sound less natural.
+If Piper fails to load on Windows, install the Microsoft Visual C++ x64
+Redistributable and run Install-Voice.bat again. Check your audio output.
+
+Answers appear as the model writes. Speech begins at a sentence break or a
+bounded phrase in a long sentence. The last phrase plays even without a period.
+Short answers may finish generating before speech begins. The first sentence
+can take longer while the voice loads. Performance depends on your CPU and
+the selected Ollama model. No audio recordings are needed or saved by Arrow.
+
+Press Esc or Stop speech to silence the current turn while text continues.
+Use Read aloud to synthesize the answer again. The speaker button toggles
+automatic speech. Starting a new question or listening cancels previous
+speech. Preferences are per session. Use headphones for sensitive content.
 
 LOCAL AI AND SCREEN ANALYSIS
 

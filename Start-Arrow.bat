@@ -2,6 +2,10 @@
 setlocal
 cd /d "%~dp0"
 title Arrow Desktop
+if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" -E -s app\server.py
+  goto end
+)
 where py >nul 2>&1
 if not errorlevel 1 (
   py -3 -I -c "import sys;sys.exit(sys.version_info[:2] < (3,10))"

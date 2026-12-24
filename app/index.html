@@ -4,9 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="session" content="__TOKEN__" />
-    <title>Arrow Desktop</title>
+    <meta name="neural" content="__NEURAL__" />
+    <title>Arrow Desktop · Live Voice</title>
     <link rel="icon" href="/arrow.svg" />
     <link rel="stylesheet" href="/style.css" />
+    <script defer src="/speech.js"></script>
     <script defer src="/ui.js"></script>
   </head>
   <body>
@@ -18,7 +20,7 @@
         <button id="models"><i></i><span id="mstatus">Models</span></button
         ><button
           id="sound"
-          title="Toggle spoken confirmations"
+          title="Toggle live speech"
           aria-label="Toggle voice"
           data-icon="audio"
         ></button
@@ -47,6 +49,10 @@
       </div>
       <div id="history" aria-live="polite"></div>
       <div id="controls">
+        <div id="voiceBar">
+          <span id="voiceState" role="status"></span
+          ><button id="stopVoice" hidden>Stop speech · Esc</button>
+        </div>
         <form id="composer">
           <textarea
             rows="2"

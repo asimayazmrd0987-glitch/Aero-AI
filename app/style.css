@@ -493,3 +493,26 @@ pre {
     transition: none !important;
   }
 }
+#voiceBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--blue);
+  font-size: 13px;
+}
+#voiceState:not(:empty) {
+  padding: 9px;
+}
+#stopVoice {
+  background: #253453;
+  color: #dae6ff;
+  font-size: 12px;
+  padding: 7px 12px;
+  margin: 6px 0;
+}
+#content input[type="range"] {
+  vertical-align: middle;
+  margin: 0 12px;
+  accent-color: #87adff;
+}

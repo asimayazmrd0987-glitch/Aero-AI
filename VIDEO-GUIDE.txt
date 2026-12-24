@@ -37,8 +37,14 @@ DEMO SEQUENCE
    time for your vision model. Use Open answer in Notepad to save the result.
    Do not promise a specific answer. Show what the model actually returns.
 
-6. Close with “The desktop actions use local rules. The AI runs through
-   Ollama. The voice confirmations are built in, so there’s no monthly
+6. Ask a new question with a number you choose during filming, for example
+   “Explain why a team of 17 people might split into smaller groups. Use
+   three short sentences.” Let viewers hear the generated reply. Press Esc
+   to interrupt it, then click Read aloud. For another live check go to
+   Settings > Test voice and listen to the current time.
+
+7. Close with “The desktop actions use local rules. The AI runs through
+   Ollama. Piper turns each answer into speech locally. There’s no monthly
    subscription. You can download the source and try it on your own PC.”
 
 The screen feature uses one approved snapshot at a time. This is an
