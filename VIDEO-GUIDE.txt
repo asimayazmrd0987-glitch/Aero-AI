@@ -1,0 +1,46 @@
+I Built My Own Free ChatGPT Skydive Alternative for Windows | No Subscription
+
+BEFORE YOU RECORD
+
+Use a clean Windows profile with the display name Reid Hollis. Check that
+your real account name is hidden in Explorer, Notepad, the taskbar, browser
+profile, notifications, and the recording overlay. Use a clean Chrome profile
+with no signed-in accounts. Set your preferred language and YouTube region in
+the site's settings. Check what actually appears on camera. External websites
+may personalize content independently. Use headphones to prevent microphone
+feedback. Test the welcome, recording levels and installed models first.
+
+DEMO SEQUENCE
+
+1. Show the Arrow home screen and click the glowing logo.
+   Arrow says, “Hey, Reid Hollis! What can I help you with today?”
+
+   Narration: “My first desktop assistant could open a browser and tell me
+   my location. This time, I wanted an assistant that could do real work
+   on my Windows PC. Let’s start with a messy folder.”
+
+2. Say “Open demo downloads.” Show the seven loose files. Return to Arrow.
+   Say “Organize demo downloads.” Show the preview, approve it and reopen
+   the folder. Reveal the folders. Try “Undo demo downloads” on camera to
+   show the viewer how to reverse the move.
+
+3. Say “Open Notepad and write a meeting agenda.” Show the saved agenda.
+   Mention that this command uses a template. Return to Arrow with Alt+Tab.
+
+4. Say “Open Google Chrome.” Return to Arrow and say “Search YouTube for
+   Excel tutorials.” Show the actual results. Each voice command starts with
+   a microphone click or Ctrl + Space while Arrow is in focus.
+
+5. Open Demo-Error.html in a separate browser window. This is an explicitly
+   labeled fictional example. Say “Explain this error message.” Select just
+   the sample window. Review it, then click Analyze locally. Allow enough
+   time for your vision model. Use Open answer in Notepad to save the result.
+   Do not promise a specific answer. Show what the model actually returns.
+
+6. Close with “The desktop actions use local rules. The AI runs through
+   Ollama. The voice confirmations are built in, so there’s no monthly
+   subscription. You can download the source and try it on your own PC.”
+
+The screen feature uses one approved snapshot at a time. This is an
+independent project inspired by desktop assistants. It does not have full
+feature parity with any commercial product.

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="session" content="__TOKEN__" />
+    <title>Arrow Desktop</title>
+    <link rel="icon" href="/arrow.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/arrow.svg" alt="" />Arrow <span>Desktop</span>
+      </div>
+      <nav>
+        <button id="models"><i></i><span id="mstatus">Models</span></button
+        ><button
+          id="sound"
+          title="Toggle spoken confirmations"
+          aria-label="Toggle voice"
+          data-icon="audio"
+        ></button
+        ><button
+          id="help"
+          title="Commands"
+          aria-label="Commands"
+          data-icon="help"
+        ></button
+        ><button
+          id="off"
+          title="Stop Arrow"
+          aria-label="Stop Arrow"
+          data-icon="power"
+        ></button>
+      </nav>
+    </header>
+    <main>
+      <div id="hero">
+        <button id="orb" title="Play greeting" aria-label="Play greeting">
+          <span></span><img src="/arrow.svg" alt="" />
+        </button>
+        <div class="eyebrow">PERSONAL ASSISTANT</div>
+        <h1>Hello, <strong>Reid Hollis.</strong></h1>
+        <p>What would you like me to do?</p>
+      </div>
+      <div id="history" aria-live="polite"></div>
+      <div id="controls">
+        <form id="composer">
+          <textarea
+            rows="2"
+            maxlength="2000"
+            autocomplete="off"
+            id="command"
+            aria-label="Command"
+            placeholder="Ask a question or give a command…"
+          ></textarea>
+          <div class="row">
+            <button type="button" id="screen" data-icon="screen">Screen</button
+            ><button type="button" id="upload" data-icon="image">
+              Screenshot
+            </button>
+            <div class="spacer"></div>
+            <button
+              type="button"
+              id="mic"
+              aria-label="Speak a command"
+              title="Listen once (Ctrl + Space)"
+              data-icon="mic"
+            ></button>
+            <button
+              class="primary"
+              id="run"
+              aria-label="Send command"
+              data-icon="up"
+            ></button>
+          </div>
+        </form>
+        <div id="status" role="status"></div>
+        <div id="shortcuts">
+          <button
+            data-command="Search YouTube for Excel tutorials"
+            data-icon="play"
+          >
+            Search YouTube
+          </button>
+          <button
+            data-command="Open Notepad and write a meeting agenda"
+            data-icon="note"
+          >
+            Write an agenda
+          </button>
+          <button id="files" data-icon="folder">Organize files</button>
+          <button data-command="Explain what's on my screen" data-icon="screen">
+            Explain screen
+          </button>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <button id="clear" data-icon="new">New session</button
+      ><span>Ctrl + Space to speak</span
+      ><button id="settings" data-icon="tune">Settings</button>
+    </footer>
+    <input
+      type="file"
+      hidden
+      id="pick"
+      accept="image/png,image/jpeg,image/webp"
+    />
+    <dialog id="dialog">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <div class="spacer"></div>
+        <button id="close" aria-label="Close" data-icon="close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>

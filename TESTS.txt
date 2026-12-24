@@ -1,0 +1,21 @@
+Arrow Desktop verification
+
+Executed on Linux using Python 3.12 and headless Chromium.
+Run core tests from the extracted folder with python -m unittest discover -s tests -v.
+14 tests passed. Cases include command parsing, name and agenda content, a
+real temporary note with a mocked launch, encoded search URLs, move/undo,
+changed files, destination collisions, link handling, local model filtering,
+a mocked image request, WAV integrity and loopback HTTP authorization.
+
+Chromium tests passed for the home screen, welcome playback, seven demo moves,
+undo, screenshot selection and preview, voice settings and an image response
+saved through a mocked Notepad function. For the optional browser check install
+Playwright and its Chromium browser in a separate development environment.
+Run python tests/browser_check.py from the project root. CHROMIUM_PATH can
+override the test browser executable. No test packages are needed to run Arrow.
+
+Not verified on a Windows machine: batch startup, Windows PowerShell speech
+recognition, physical microphone, native browser, Explorer and Notepad launches,
+Windows folder redirection and the OS display picker. No live Ollama inference
+or actual web search was run. The browser check uses a simulated local model.
+Use Check-Setup.bat and rehearse with demo data before filming.
