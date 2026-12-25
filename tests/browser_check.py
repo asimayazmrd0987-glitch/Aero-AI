@@ -10,6 +10,9 @@ with (
     s.ThreadingHTTPServer(("127.0.0.1", 0), s.Handler) as host,
     sync_playwright() as pw,
 ):
+    s.memory.store = Path(d) / "test-memory.dat"
+    s.memory.history = []
+    s.memory.enabled = False
 
     def local_fixture(endpoint, body=None, timeout=5):
         if endpoint == "tags":

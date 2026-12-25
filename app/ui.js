@@ -58,6 +58,7 @@ function say(text, force = false) {
 async function streamAnswer(data) {
   const id = speech.begin(enabled);
   const item = log("");
+  item.querySelector("b").textContent = data.image ? "Aero · Screen analysis" : "Aero · Chat";
   const output = item.lastChild;
   let text = "",
     tail = "",
@@ -139,7 +140,7 @@ function error(e) {
   close();
   log(
     e.message === "Failed to fetch"
-      ? "Aero is offline. Open Start-Aero.bat again."
+      ? "Aero is offline. Open Aero-AI-2.exe again."
       : e.message,
     "error",
   );
@@ -241,7 +242,7 @@ async function refresh() {
   } catch {
     models = [];
     modelError =
-      "Could not check Ollama models. Make sure Ollama is running, then refresh models.";
+      "No running Ollama detected. Aero can download it for you.";
   }
 
   if (!models.includes(visionModel))
@@ -257,18 +258,45 @@ async function refresh() {
     ? "Ollama · " + models.length
     : "Desktop mode";
 }
+let setupState={busy:false,message:""};
+async function checkSetup() {
+  try {
+    const previous=setupState;
+    setupState=await post("alive");
+    if(previous.busy && !setupState.busy) await refresh();
+    if(dialog.open && $("heading").textContent==="Local models"){
+      if(previous.busy !== setupState.busy) modelSettings();
+      else if($("downloadProgress")) $("downloadProgress").textContent=setupState.message;
+    }
+  } catch {}
+  setTimeout(checkSetup,setupState.busy?1500:12000);
+}
+checkSetup();
 function modelSettings() {
   modal("Local models");
   el(
     "p",
-    "Desktop commands work without Ollama. For AI questions and screen analysis, start Ollama and install a compatible model.",
+    "Desktop commands work without Ollama. For AI questions and screen analysis, choose a download below or use your existing local models.",
   );
   if (!models.length)
     el(
       "p",
       modelError ||
-        "No local models detected. See README.txt for installation.",
+        "Choose a model to get started.",
     );
+  const downloads=[["Chat · 400 MB","qwen2.5:0.5b"],["Vision · 1.7 GB","moondream:1.8b"]].filter(x=>!models.includes(x[1]));
+  if(downloads.length) el("p","Optional · Windows 10 22H2 or newer. Allow 8 GB free. Aero downloads Ollama from GitHub once if needed (1.8 GB), then gets the selected model. Keep Aero open.");
+  el("p",setupState.message).id="downloadProgress";
+  for(const [label,id] of downloads) {
+    const control=btn("Download "+label,async()=>{
+      if(!confirm("Download "+id+" and the local Ollama engine if needed?"))return;
+      try {
+        setupState=await post("setup-model",{model:id});
+        if(dialog.open)modelSettings();
+      } catch(e){error(e);}
+    });
+    control.disabled=setupState.busy;
+  }
   for (const [label, chosen, cb] of [
     ["Chat model", chatModel, (v) => (chatModel = v)],
     ["Vision model", visionModel, (v) => (visionModel = v)],
@@ -365,7 +393,7 @@ function preview(image, w, h, q) {
   question.maxLength = 2000;
   question.rows = 3;
   if (!visionModel) {
-    el("p", "Start a local vision model first, then capture again.");
+    el("p", "Choose a local vision model first, then capture again.");
     btn("Models", modelSettings);
     return;
   }
@@ -400,7 +428,16 @@ function execute(t) {
   speech.stop();
   log(text, "user");
   job("Working…", async () => {
-    const result = await post("command", { text });
+    const result = await post("command", { text, model:chatModel });
+    if(result.approval){
+      modal("Review actions");
+      el("p","Check each step before running it. Searches go to the selected website. I’ll stop if a step fails.");
+      const list=el("ol","");
+      for(const step of result.steps)el("li",step,list);
+      btn("Run actions",()=>{close();job("Running approved actions…",async()=>response(await post("approve-actions",{token:result.approval})));},true);
+      btn("Cancel",()=>{close();log("Canceled. Nothing ran.");});
+      return;
+    }
     if (result.request === "screen") {
       say("Choose the window you would like me to explain.");
       screenDialog(result.question);
@@ -431,7 +468,7 @@ function execute(t) {
 const micInput = new Microphone();
 if (!micInput.available)
   $("status").textContent =
-    "Windows Speech mode · Run Setup-Aero.bat for offline microphone controls.";
+    "Windows Speech mode · Reopen Aero-AI-2.exe for offline microphone controls.";
 const displayName = document.querySelector("#hero strong").textContent;
 const greeting =
   displayName === "there."
@@ -525,6 +562,12 @@ function help() {
   for (const c of [
     "What is the time?",
     "Open YouTube",
+    "Open the MrBeast channel",
+    "Open This PC",
+    "Open G drive and go to Movies",
+    "Open the first video",
+    "Scroll down",
+    "Go back",
     "Hello Aero",
     "Open Google Chrome",
     "Search YouTube for Excel tutorials",
@@ -542,6 +585,16 @@ function help() {
 }
 $("settings").onclick = () => {
   modal("Settings");
+  const memoryLabel=el("label","Remember chats after restart ");
+  const keep=el("input","",memoryLabel);
+  keep.type="checkbox";
+  keep.checked=saveChats;
+  keep.onchange=async()=>{
+    try{saveChats=(await post("memory",{mode:keep.checked?"on":"off"})).enabled;}
+    catch(e){keep.checked=saveChats;error(e);}
+  };
+  el("p","Aero uses recent chat turns for context. Save up to eight exchanges under your Windows account. New session clears them. Screenshots and microphone audio are excluded.");
+  el("p","Aero uses a separate browser for web actions. Finish consent prompts there. Use the power button to close Aero and its browser.");
   micInput.settings(content, () => {
     close();
     listen(true);
@@ -562,7 +615,7 @@ $("settings").onclick = () => {
     speech.preferNeural = mode.value === "neural";
   };
   if (!speech.neural)
-    el("p", "Run Setup-Aero.bat, then restart Aero to enable neural speech.");
+    el("p", "Reopen Aero-AI-2.exe, then restart Aero to enable neural speech.");
   const speedLabel = el("label", "Voice speed");
   const speed = el("input", "", speedLabel);
   speed.type = "range";
@@ -629,12 +682,19 @@ document.addEventListener("keydown", (event) => {
     micInput.cancel?.();
   }
 });
-$("clear").onclick = () => {
+let saveChats=false;
+post("memory").then(r=>{
+ saveChats=r.enabled;
+ if(saveChats && !historyBox.children.length)for(const m of r.history)log(m.content,m.role);
+}).catch(()=>{});
+$("clear").onclick = async () => {
+  if(locked)return;
   speech.stop();
   historyBox.replaceChildren();
   $("review").hidden = true;
   $("command").value = "";
   $("hero").hidden = false;
+  await job("Clearing conversation…",()=>post("memory",{mode:"clear"}));
 };
 $("screen").onclick = () => screenDialog();
 $("upload").onclick = () => pick();

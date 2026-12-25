@@ -1,0 +1,27 @@
+Aero AI for Windows x64
+Double-click Aero-AI-2-Windows.exe. The first launch unpacks to LocalAppData\AeroAI.
+Allow microphone access in Edge or Chrome, then try Settings > Test microphone.
+Ask for the time or open YouTube using the main mic. The top model button
+offers optional chat and vision downloads. Use the power button to quit.
+To clear the runtime, exit Aero and remove its Desktop-2.0.0 folder.
+Notes and undo logs remain in LocalAppData\ArrowDesktop. Ollama maintains
+its own model directory, which can also be used by other applications.
+
+Includes Python 3.12.10 (runtime\LICENSE.txt), Python packages with license
+files and metadata under runtime\Lib\site-packages, Vosk US English small
+0.15 (Copyright 2020 Alpha Cephei Inc, see VOSK-LICENSE.txt), and
+Piper LJSpeech medium from https://huggingface.co/rhasspy/piper-voices
+Piper sources https://github.com/OHF-Voice/piper1-gpl/tree/v1.3.0
+Vosk sources https://github.com/alphacep/vosk-api
+Voice data https://keithito.com/LJ-Speech-Dataset/
+
+Aero 2.0 uses local Whisper tiny.en and Vosk speech recognition.
+Whisper weights (MIT) via k2-fsa/sherpa-onnx, Apache-2.0.
+https://github.com/openai/whisper
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+Playwright controls a fresh Chrome or Edge window. Review download,
+login, consent and site prompts yourself. Aero does not control your
+existing tabs. The model planner proposes up to five actions for review.
+Recent chat context stays in memory unless you opt into saving in Settings.
+The Windows account protects the saved chat file. New session clears the
+chat and navigation context. It leaves browser pages and files in place.

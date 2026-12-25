@@ -20,4 +20,16 @@ Thumbs.db
 .DS_Store
 *.zip
 .aero-env/
+build/
+dist/
+*.exe
+*.dll
+*.pyd
+*.dat
+*.tmp
+*.tar.bz2
+*.egg-info/
+
+*.rar
+*.zip
 *.exe

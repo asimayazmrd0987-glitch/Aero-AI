@@ -10,6 +10,9 @@ with (
     s.ThreadingHTTPServer(("127.0.0.1", 0), s.Handler) as host,
     sync_playwright() as pw,
 ):
+    s.memory.store = Path(tmp) / "test-memory.dat"
+    s.memory.history = []
+    s.memory.enabled = False
     s.models = lambda: []
     urls = []
     actions.browser = lambda url="", chrome=False: urls.append(url) or "Chrome"

@@ -67,7 +67,7 @@ def engine():
         if _engine is None:
             if not all(verified(BASE / f) for f in DIGESTS):
                 raise ValueError(
-                    "Run Setup-Aero.bat to install or repair the neural voice."
+                    "Reopen Aero-AI.exe to install or repair the neural voice."
                 )
             from piper import PiperVoice
 
@@ -102,7 +102,7 @@ def synthesize(text, rate):
             return buffer.getvalue()
     except Exception as exc:
         raise ValueError(
-            "Neural voice unavailable. Run Setup-Aero.bat and restart Aero."
+            "Neural voice unavailable. Reopen Aero-AI.exe and restart Aero."
         ) from exc
 
 

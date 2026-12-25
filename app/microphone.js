@@ -10,13 +10,13 @@ class Microphone {
     const engine = el("select", "", content);
     engine.setAttribute("aria-label", "Recognition engine");
     if (this.available)
-      engine.add(new Option("Offline English · Vosk", "vosk"));
+      engine.add(new Option("English · Whisper + Vosk", "vosk"));
     engine.add(new Option("Windows Speech · default microphone", "windows"));
     engine.value = this.native ? "windows" : "vosk";
     if (!this.available)
       el(
         "p",
-        "Run Setup-Aero.bat and restart to enable device selection and the input meter.",
+        "Reopen Aero-AI.exe and restart to enable device selection and the input meter.",
         content,
       );
     const devices = el("select", "", content);

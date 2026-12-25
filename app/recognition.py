@@ -73,7 +73,7 @@ def load():
     global _model
     if not installed():
         raise ValueError(
-            "Run Setup-Aero.bat, then restart Aero to enable the offline microphone."
+            "Reopen Aero-AI.exe, then restart Aero to enable the offline microphone."
         )
     if _model is None:
         import vosk
@@ -193,6 +193,47 @@ def recognize(encoded):
             )
         except Exception as exc:
             raise ValueError(
-                "Offline recognizer failed. Run Setup-Aero.bat or choose Windows Speech in Settings."
+                "Offline recognizer failed. Reopen Aero-AI.exe or choose Windows Speech in Settings."
             ) from exc
     return decide(raw_text, score, *suggestion)
+
+_vosk_recognize=recognize
+_whisper=None
+_speech_lock=threading.Lock()
+def whisper(raw):
+    global _whisper
+    import sherpa_onnx, numpy as np
+    root=ROOT.parent/'whisper'
+    with _speech_lock:
+        if _whisper is None:
+            _whisper=sherpa_onnx.OfflineRecognizer.from_whisper(
+                encoder=str(root/'tiny.en-encoder.int8.onnx'),decoder=str(root/'tiny.en-decoder.int8.onnx'),
+                tokens=str(root/'tiny.en-tokens.txt'),num_threads=3)
+        stream=_whisper.create_stream()
+        stream.accept_waveform(16000,np.frombuffer(raw,dtype='<i2').astype('float32')/32768)
+        _whisper.decode_stream(stream)
+        return stream.result.text.strip().lstrip('- ').rstrip('.,!? ')
+
+def recognize(encoded):
+    import agent
+    if not isinstance(encoded,str) or len(encoded)>1000000:raise ValueError("Invalid audio")
+    data=base64.b64decode(encoded,validate=True)
+    if not 3200<=len(data)<=672000 or len(data)%2:raise ValueError("Invalid microphone length")
+    if max(map(abs,array.array('h',data)))<90:raise ValueError("No audible signal. Check your microphone.")
+    try:v=_vosk_recognize(encoded)
+    except Exception:v=None
+    try:w=whisper(data)
+    except Exception:
+        if not v:raise ValueError("Recognition unavailable. Try Windows Speech.")
+        v.update(review=True,engine="Vosk fallback")
+        return v
+    if not w or w.lower() in ('[blank_audio]','[music]','[silence]'):
+        if v:return dict(v,review=True)
+        raise ValueError("I couldn't hear a clear command. Try again.")
+    clean=agent.clean(w)
+    agrees=v and agent.clean(v['heard']).casefold()==clean.casefold()
+    if v and not agrees and parse(v['heard'])[0] in ('time','youtube','chrome','notepad','calculator') and parse(clean)[0]=='chat' and re.fullmatch(r'open you (two|too|to)|open no cat|wif[e]? is the time',clean,re.I):
+        if v['heard']=='what is the time':return v
+        return dict(v,review=True)
+    review=not agrees or v['review'] or parse(clean)[0] in ('google','note') or bool(re.search(r'\b(channel|drive|partition|folder|search|find|chain old)\b',w,re.I))
+    return dict(heard=w,review=bool(review),confidence=v['confidence'] if agrees else 0.5,engine='Whisper')
