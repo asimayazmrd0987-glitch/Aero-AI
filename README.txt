@@ -1,65 +1,78 @@
-ARROW DESKTOP  |  WINDOWS 10 LIVE VOICE EDITION
-Personal assistant | English (United States)
+AERO AI  |  WINDOWS 10 x64
 
 START HERE
 
-1. Extract the entire ZIP. Keep Start-Arrow.bat and the app folder together.
-2. Install 64-bit Python 3.12 with the Python launcher. Check Add Python to PATH.
-   https://www.python.org/downloads/windows/
-   Select Python 3.12 x64 for the neural voice environment.
-3. Install Chrome for the Chrome demo. Edge can host the app and open searches.
-4. Double-click Install-Voice.bat. Wait for the neural voice success message.
-   Run Check-Setup.bat to check Python and Windows speech recognition.
-5. Double-click Start-Arrow.bat. Keep its console window open in the background.
-   If the window does not appear, copy the local URL printed in the console into
-   Edge or Chrome. Use the power button to stop the server, or press Ctrl+C in
-   the console. Closing just the browser window leaves the server running.
-6. Click the glowing Arrow logo to hear the welcome. Use the microphone button
-   or Ctrl + Space while Arrow has focus. Wait a moment for recognition to
-   initialize, then speak one command. Press Enter to run a typed command.
-
-The app uses Windows components, Python and Piper for neural speech. You do not
-need a subscription, API key, Docker, Node.js or administrator privileges.
-This is a standalone desktop assistant and does not need the earlier Arrow AI
-web project. The application window is a local webpage hosted on your computer.
+1. Stop any old copy with its power button. Extract the whole ZIP into a new,
+   writable folder. Keep the files together. Do not reuse an old virtual
+   environment. Use Edge or Chrome for the app window.
+2. Install Python 3.12 x64 with the Python launcher and Add Python to PATH.
+   https://www.python.org/downloads/release/python-31210/
+3. Double-click Setup-Aero.bat once while online. It creates .aero-env,
+   installs the Python packages and checks both speech engines. The full ZIP
+   includes the speech models. The smaller source ZIP downloads them during
+   setup. Wait for the Ready message. No paid service or API key is needed.
+4. Double-click Start-Aero.bat and keep its console open. For a recording
+   using the display name Reid Hollis, use Start-Demo.bat instead. The demo
+   uses the same desktop permissions and file locations as normal mode.
+5. Choose Settings > Test microphone. Allow access when asked. Wait for
+   Listening, say "Open YouTube" and pause. Check the text. This test only
+   shows the transcript. To run the command, click the main microphone and
+   repeat it, or type it and press Enter.
+6. Ask "What is the time?" Compare the answer with the Windows taskbar. Aero
+   reads the computer's local clock in AM/PM. No model, network or location
+   is needed for the clock. If the taskbar is wrong too, check Windows
+   Settings > Time & Language > Date & time, including your time zone.
+7. Use the power button to stop Aero or press Ctrl+C in its console. Closing
+   just the browser window leaves the local server running. If the app window
+   does not appear, open the local address printed in the console in Edge
+   or Chrome. The address can change, so the browser may ask for access again.
 
 MICROPHONE
 
-In Windows 10 Settings > Time & Language > Language, install English (United
-States) and its Speech component. Under Speech choose English (United States).
-In Settings > Privacy > Microphone, allow microphone access for desktop apps.
-Check the default recording device under Sound. Check-Setup should list en-US.
-Restart after adding a language if the recognizer is missing. Recognition
-uses Windows PowerShell 5.1 and System.Speech. No background listening.
-Low-confidence recognition goes to the composer for review. Under Settings,
-uncheck automatic speech execution to review every recognized command.
-If recognition is blocked on a managed PC, use typed commands instead.
+Click the mic or press Ctrl + Space while Aero has focus. One click listens
+for one English command. The offline Vosk engine shows the active input and
+volume meter. After speaking, pause briefly or click Done. Click Cancel or
+press Esc during capture to discard. Each clip is limited to 18 seconds.
+The browser sends microphone samples only to the local Aero process for
+recognition in memory. The app saves no recordings.
+
+Clear commands usually run automatically. Uncertain results and dictated
+web searches appear for review. Edit the words and press Run or Enter, or
+click Try again. In Settings, clear "Run confident speech matches
+automatically" to review every command. Empty the text box before speaking
+a new command. Aero preserves an existing draft.
+
+If the level stays flat or no words appear, check in this order.
+
+- Open Windows Settings > Privacy > Microphone. Allow microphone access for
+  this device and desktop apps. Check the physical mute switch on the headset.
+- In Windows Settings > System > Sound > Input, select your microphone and
+  verify that its test bar moves. Check input volume under Device properties.
+- Allow the microphone in the browser for Aero's local address. If blocked,
+  open the same address in a regular tab, change site permissions and reload.
+- After granting permission, reopen Aero Settings and select the correct
+  microphone under Offline English. Use Test microphone again. Reduce
+  background noise and try speaking closer. A headset can reduce feedback.
+- If Offline English is missing, run Check-Setup.bat and Setup-Aero.bat, then
+  restart the app. For DLL errors install Microsoft's Visual C++ x64 runtime.
+  If a model is damaged, extract a fresh ZIP and repeat setup.
+- Windows Speech is an optional fallback using the Windows default input
+  and English speech pack. This mode has no live level meter. To add the
+  pack, go to Settings > Time & Language > Language > English (United States)
+  > Options > Speech. Typed commands work without a microphone.
 
 LIVE SPEECH
 
-Run Install-Voice.bat once from a writable folder while connected to the
-internet. This sets up .venv and downloads the US English LJSpeech medium
-voice into models. Arrow verifies the model and configuration before use.
-Use Start-Arrow.bat each time afterward. If you move the project, reinstall
-the voice in a fresh extracted folder. You do not need a paid voice service.
+Settings > Test voice reads the current time. Select the Piper neural voice
+or a local system voice and adjust the speed. Speech starts when a sentence
+or phrase is ready. The first sentence can take longer as the model loads.
+Aero tries a local browser voice if Piper is unavailable. No prerecorded
+replies are included. Voice and microphone settings apply to this session.
 
-Click Settings > Test voice. It reads the current time. Change the speed from
-0.75x to 1.35x. Select Piper for neural speech or an English Windows voice
-available locally in Edge or Chrome. If the neural engine is missing or fails,
-Arrow tries a local browser voice. Windows voices may sound less natural.
-If Piper fails to load on Windows, install the Microsoft Visual C++ x64
-Redistributable and run Install-Voice.bat again. Check your audio output.
-
-Answers appear as the model writes. Speech begins at a sentence break or a
-bounded phrase in a long sentence. The last phrase plays even without a period.
-Short answers may finish generating before speech begins. The first sentence
-can take longer while the voice loads. Performance depends on your CPU and
-the selected Ollama model. No audio recordings are needed or saved by Arrow.
-
-Press Esc or Stop speech to silence the current turn while text continues.
-Use Read aloud to synthesize the answer again. The speaker button toggles
-automatic speech. Starting a new question or listening cancels previous
-speech. Preferences are per session. Use headphones for sensitive content.
+Press Esc or Stop speech to silence playback while text continues. Use Read
+aloud to hear an AI answer again. The speaker button toggles automatic speech.
+Starting another question or listening stops the previous reply. Use headphones
+for sensitive content.
 
 LOCAL AI AND SCREEN ANALYSIS
 
@@ -78,7 +91,7 @@ require internet and disk space. You can choose other compatible installed
 models. Click Desktop mode or the model badge > Refresh models, then choose
 a chat model and a vision model. The settings apply to this session.
 
-Click Screen > Choose a window or screen. Select the target window, not Arrow.
+Click Screen > Choose a window or screen. Select the target window, not Aero.
 The app takes one still frame and stops sharing. Review the image, edit the
 question and click Analyze locally. Alternatively use Screenshot to choose a
 PNG, JPEG or WebP under 12 MB. Take a tight crop of small error messages with
@@ -88,7 +101,7 @@ On an older CPU the first answer can take a while. Close other programs if
 memory is tight. A text-only model cannot analyze images.
 
 Ollama is contacted at http://127.0.0.1:11434 only. Keep it local and trusted.
-Arrow filters known remote model metadata. For strict offline work disable
+Aero filters known remote model metadata. For strict offline work disable
 cloud functionality in Ollama and disconnect from the internet after setup.
 There is no hosted fallback. Each AI question is independent. Model answers
 and screen content are never run as commands. Use Open answer in Notepad to
@@ -96,7 +109,9 @@ save a response yourself. No continuous screen monitoring or arbitrary control.
 
 EXAMPLE COMMANDS
 
-Hello Arrow
+Hello Aero
+What is the time?
+Open YouTube
 Open Google Chrome
 Search YouTube for Excel tutorials
 Search Google for Excel shortcuts
@@ -134,7 +149,7 @@ if another preview invalidates your earlier selection. Undo restores matching
 files when the original name is free. It can leave empty category folders.
 Finish batch forgets the local undo record, leaving the files in place.
 Use Undo demo downloads to repeat the recording. Do not finish the demo batch
-until you are through rehearsing. If necessary, with Arrow closed, rename the
+until you are through rehearsing. If necessary, with Aero closed, rename the
 Demo Downloads folder to keep its contents, rename demo-ready and demo-moves.json
 if present, then reopen the demo to generate a new sample set.
 
@@ -147,7 +162,7 @@ location, your Google account or external sites.
 
 TROUBLESHOOTING
 
-If the app closes at launch, run Start-Arrow.bat from Command Prompt so you
+If the app closes at launch, run Start-Aero.bat from Command Prompt so you
 can read the message. Confirm Python 3.12 is installed. Check that the ZIP was
 extracted completely. If you cannot hear the greeting, enable audio, click
 the logo again, and check the browser volume in Windows Volume Mixer.

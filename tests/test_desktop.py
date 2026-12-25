@@ -34,8 +34,12 @@ class Desktop(unittest.TestCase):
 
     def test_names(self):
         self.assertIn("[Name]", a.agenda())
-        self.assertEqual(a.act("Hello", self.o)["text"], "Hello! What can I help you with today?")
-        self.assertEqual(a.act("what is my name", self.o)["text"], "I don't know your name yet.")
+        self.assertEqual(
+            a.act("Hello", self.o)["text"], "Hello! What can I help you with today?"
+        )
+        self.assertEqual(
+            a.act("what is my name", self.o)["text"], "I don't know your name yet."
+        )
 
     def test_youtube(self):
         with patch.object(a, "browser", return_value="Chrome") as launch:

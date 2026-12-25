@@ -12,10 +12,15 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from actions import SYSTEM, Organizer, act, browser_path, note
+from actions import OWNER, SYSTEM, Organizer, act, browser_path, note
 import live_voice
+import recognition
 
-ROOT = Path(sys._MEIPASS) / "app" if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+ROOT = (
+    Path(sys._MEIPASS) / "app"
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parent
+)
 organizer = Organizer()
 TOKEN = secrets.token_urlsafe(32)
 mic_lock = threading.Lock()
@@ -72,7 +77,9 @@ def build_chat(d):
     if details.get("remote_host") or details.get("remote_model"):
         raise ValueError("Remote models are disabled.")
     question = bounded(d.get("question"))
-    prompt = "You are Arrow, a desktop assistant. Use conversational English. Do not assume the user's name, citizenship, or location. You can answer questions but cannot perform actions. Never claim you performed one. Be concise."
+    prompt = "You are Aero AI, a desktop assistant. Use conversational English. Do not assume the user's name, citizenship, or location. You can answer questions but cannot perform actions. Never claim you performed one. Be concise."
+    if OWNER != "[Name]":
+        prompt += f" Address the user as {OWNER} when a name is appropriate."
     msg = {"role": "user", "content": question}
     image = d.get("image")
     if image:
@@ -147,12 +154,16 @@ def listen():
         )
         if result.returncode:
             raise ValueError(
-                "Check microphone access and install English (United States) Speech in Windows Settings. You can also type."
+                "Windows Speech could not listen. Run Setup-Aero.bat, then choose Offline English in Settings."
             )
         r = json.loads(result.stdout.decode("utf-8-sig"))
+        if r.get("error"):
+            raise ValueError(r["error"])
         if not r["heard"]:
-            raise ValueError("I didn’t catch that. Try again or type a command.")
-        return r
+            raise ValueError(
+                "Windows did not recognize speech. Try the offline microphone in Settings."
+            )
+        return recognition.decide(r["heard"], r["confidence"])
     except subprocess.TimeoutExpired:
         raise ValueError("Microphone timed out. Try again.")
     finally:
@@ -164,7 +175,9 @@ def dispatch(path, d):
         note(bounded(d.get("text"), 32000))
         return {"text": "Saved the answer as a new note and launched Notepad."}
     if path == "shutdown":
-        return {"text": "Arrow has stopped."}
+        return {"text": "Aero has stopped."}
+    if path == "transcribe":
+        return recognition.recognize(d.get("pcm"))
     if path == "listen":
         return listen()
     if path == "models":
@@ -211,6 +224,8 @@ class Handler(BaseHTTPRequestHandler):
             "/arrow.svg": ("arrow.svg", "image/svg+xml"),
         }
         assets["/speech.js"] = ("speech.js", "text/javascript; charset=utf-8")
+        for script in ("microphone.js", "capture.js"):
+            assets["/" + script] = (script, "text/javascript; charset=utf-8")
         if self.path not in assets:
             return self.reply(404, {})
         file, mime = assets[self.path]
@@ -219,6 +234,12 @@ class Handler(BaseHTTPRequestHandler):
             b = b.replace(b"__TOKEN__", TOKEN.encode()).replace(
                 b"__NEURAL__", b"yes" if live_voice.installed() else b"no"
             )
+            if OWNER != "[Name]":
+                b = b.replace(
+                    b"<strong>there.</strong>",
+                    b"<strong>" + OWNER.encode() + b".</strong>",
+                )
+            b = b.replace(b"__ASR__", b"yes" if recognition.installed() else b"no")
         self.reply(200, b, mime)
 
     def chat_stream(self, payload):
@@ -257,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.headers.get("X-Arrow", "").encode(), TOKEN.encode()
             )
         ):
-            return self.reply(403, {"error": "Reload Arrow and try again."})
+            return self.reply(403, {"error": "Reload Aero and try again."})
         try:
             n = int(self.headers.get("Content-Length", "0"))
             if not 0 < n <= 7000000:
@@ -303,7 +324,7 @@ def run():
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         url = "http://127.0.0.1:" + str(server.server_port)
         print(
-            "Arrow Desktop\nOpen "
+            "Aero AI Desktop\nOpen "
             + url
             + "\nKeep this window open. Press Ctrl+C to stop.",
             flush=True,

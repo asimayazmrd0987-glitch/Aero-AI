@@ -516,3 +516,37 @@ pre {
   margin: 0 12px;
   accent-color: #87adff;
 }
+#recorder,
+#review {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #142640;
+  border: 1px solid #6494d34d;
+  border-radius: 14px;
+  padding: 9px 12px;
+  margin: 8px 0;
+}
+#inputName,
+#heardText {
+  flex: 1;
+  min-width: 100px;
+  overflow-wrap: anywhere;
+  max-height: 70px;
+  overflow: auto;
+  color: #ddeaff;
+  font-size: 14px;
+}
+#meter {
+  width: min(160px, 24%);
+  height: 20px;
+}
+#finishMic,
+#approve {
+  background: #3868cd;
+  color: white;
+}
+#status {
+  overflow-wrap: anywhere;
+}

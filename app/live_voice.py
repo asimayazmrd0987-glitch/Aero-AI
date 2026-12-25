@@ -8,7 +8,11 @@ import wave
 from pathlib import Path
 from urllib.request import urlopen
 
-BASE = (Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent) / "models"
+BASE = (
+    Path(sys._MEIPASS)
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parent.parent
+) / "models"
 MODEL = "en_US-ljspeech-medium.onnx"
 URL = (
     "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/"
@@ -50,7 +54,7 @@ def install():
         finally:
             part.unlink(missing_ok=True)
     engine()
-    print("Neural voice loaded successfully. Start Arrow again.")
+    print("Neural voice loaded successfully. Start Aero again.")
 
 
 def installed():
@@ -63,7 +67,7 @@ def engine():
         if _engine is None:
             if not all(verified(BASE / f) for f in DIGESTS):
                 raise ValueError(
-                    "Run Install-Voice.bat to install or repair the neural voice."
+                    "Run Setup-Aero.bat to install or repair the neural voice."
                 )
             from piper import PiperVoice
 
@@ -98,7 +102,7 @@ def synthesize(text, rate):
             return buffer.getvalue()
     except Exception as exc:
         raise ValueError(
-            "Neural voice unavailable. Run Install-Voice.bat and restart Arrow."
+            "Neural voice unavailable. Run Setup-Aero.bat and restart Aero."
         ) from exc
 
 

@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlencode
 
-OWNER = "[Name]"
+OWNER = "Reid Hollis" if os.environ.get("AERO_DEMO_PROFILE") == "1" else "[Name]"
 DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ArrowDesktop"
 SYSTEM = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32"
 GROUPS = {
@@ -30,7 +30,7 @@ DEMO = {
     "Weekly budget.csv": "Category,USD\nTravel,80\nEquipment,120\n",
     "Team notes.md": "# Team notes\n- Review the demo\n- Check the audio",
     "Schedule.csv": "Time,Task\n10:00 AM,Team review",
-    "Welcome.html": "<!doctype html><title>Welcome</title><h1>Welcome to Arrow</h1>",
+    "Welcome.html": "<!doctype html><title>Welcome</title><h1>Welcome to Aero</h1>",
     "Tasks.json": '["Storyboard","Record","Review"]',
     "Ideas.txt": "Try the screen explanation next.",
 }
@@ -252,6 +252,9 @@ def browser(url="", chrome=False):
     exe = browser_path("chrome")
     if not exe and not chrome:
         exe = browser_path("edge")
+    if not exe and url and not chrome and os.name == "nt":
+        os.startfile(url)
+        return "your default browser"
     if not exe:
         raise ValueError(
             "Install Google Chrome first." if chrome else "Install Chrome or Edge."
@@ -297,22 +300,56 @@ def note(content):
     subprocess.Popen([str(SYSTEM / "notepad.exe"), str(dest)])
 
 
+def clock_text(now=None):
+    """Use the Windows local wall clock. Never ask the language model for time."""
+    now = now if now is not None else datetime.datetime.now()
+    return f"It is {now.hour % 12 or 12}:{now.minute:02d} {'PM' if now.hour >= 12 else 'AM'}."
+
+
 def parse(text):
-    t = re.sub(r"\s+", " ", text.strip()).rstrip(".!?")
+    t = re.sub(r"\s+", " ", text.replace("’", "'").strip()).rstrip(".!? ,")
     t = re.sub(
-        r"^(?:(?:hey |okay )?arrow[, ]+|please |can you |could you |would you )+",
+        r"^(?:(?:(?:hey|ok|okay)[, ]+)?(?:arrow|aero|air[ -]?o)(?: ai)?[, :]+|please[, ]+|(?:can|could|would|will) you[, ]+)+",
         "",
         t,
-        flags=re.IGNORECASE,
+        flags=re.I,
     )
-    low = t.lower()
+    t = re.sub(r"[, ]+please$", "", t, flags=re.I).rstrip(".,!? ")
+    low = t.casefold()
+    clock = re.sub(r"\bwhat(?:'s|s)\b", "what is", low)
+    clock = re.sub(r"^(?:(?:tell|give|show) me |(?:do you )?know |check )", "", clock)
+    if re.fullmatch(
+        r"(?:what(?: is)? )?(?:(?:the|my|your) )?(?:(?:current|local|system|windows|actual) ){0,2}"
+        r"time(?: (?:is it|it is|is))?(?: (?:here|on my (?:pc|computer|laptop)))?(?: (?:now|right now|currently))?",
+        clock,
+    ) or clock in {
+        "what does the clock say",
+        "what hour is it",
+        "what time do you have",
+        "time check",
+    }:
+        return "time", ""
+    if re.fullmatch(
+        r"(?:what is )?(?:the )?(?:current |today's )?date(?: today)?|what day is it(?: today)?",
+        clock,
+    ):
+        return "date", ""
+    if re.fullmatch(
+        r"(?:what(?: is)? )?(?:the )?(?:current )?time(?: is it)? (?:in|at|for) .+",
+        clock,
+    ):
+        return "foreign_clock", ""
+    low = re.sub(r"\byou[- ]*tube(?:\.com)?\b", "youtube", low)
     if re.match(
         r"^(explain|analy[sz]e|describe|read|what|help|look|check|take|show|tell)", low
     ) and re.search(
         r"\b(screen|screenshot|display|error message|on my monitor)\b", low
     ):
         return "screen", text
-    if re.search(r"\bdownloads?\b", low) or "demo folder" in low:
+    if re.fullmatch(
+        r"(?:undo|restore|reverse|organize|organise|sort|tidy|clean up|arrange|open|show) (?:my |the )?(?:(?:sample|demo) )?(?:downloads?(?: folder)?|demo folder)(?: by (?:type|file type))?",
+        low,
+    ):
         scope = "demo" if "demo" in low or "sample" in low else "downloads"
         if re.match(r"^(undo|restore|reverse)", low):
             return "undo", scope
@@ -323,7 +360,7 @@ def parse(text):
     if re.fullmatch(r"(?:open|show) (?:my )?documents(?: folder)?", low):
         return "documents", ""
     m = re.search(
-        r"\byou\s*tube[, ]+(?:and (?:then )?search (?:for )?|for |search for |search |and find |about )(.+)",
+        r"^(?:(?:open (?:google )?chrome and (?:then )?)?(?:open|search|launch|find|go to|browse) )?you[- ]*tube[, ]+(?:and (?:then )?search (?:for )?|for |search for |search |and find |about )(.+)",
         t,
         re.IGNORECASE,
     )
@@ -336,7 +373,7 @@ def parse(text):
     if m:
         return "youtube", m[1]
     if re.fullmatch(
-        r"(?:open|launch|go to) (?:google chrome and (?:open |go to )?|chrome and (?:open |go to )?)?you\s*tube",
+        r"(?:(?:open|launch|start|go to|take me to|visit|bring up) (?:the )?)?(?:(?:google )?chrome and (?:then )?(?:open |go to )?)?youtube(?: app| website| in (?:google )?chrome)?",
         low,
     ):
         return "youtube", ""
@@ -368,11 +405,9 @@ def parse(text):
         return "notepad", ""
     if re.fullmatch(r"(?:open|start|launch) (?:the )?calculator", low):
         return "calculator", ""
-    if low in ("what time is it", "tell me the time", "time"):
-        return "time", ""
     if low in ("who am i", "what is my name", "what is my name again"):
         return "unknown_name", ""
-    if low in ("hello arrow", "hello", "hi", "hey"):
+    if low in ("hello aero", "hello aero ai", "hello arrow", "hello", "hi", "hey"):
         return "hello", ""
     return "chat", text
 
@@ -384,11 +419,20 @@ def act(text, organizer):
     if cmd in ("screen", "chat"):
         return {"request": cmd, "question": arg}
     if cmd == "unknown_name":
-        return {"text": "I don't know your name yet."}
+        return {
+            "text": f"Your name is {OWNER}."
+            if OWNER != "[Name]"
+            else "I don't know your name yet."
+        }
     if cmd == "hello":
-        return {"text": "Hello! What can I help you with today?"}
+        greeting = "Hello!" if OWNER == "[Name]" else f"Hello, {OWNER}!"
+        return {"text": greeting + " What can I help you with today?"}
     if cmd == "time":
-        return {"text": datetime.datetime.now().strftime("It is %I:%M %p.")}
+        return {"text": clock_text()}
+    if cmd == "date":
+        return {"text": datetime.datetime.now().strftime("Today is %A, %B %d, %Y.")}
+    if cmd == "foreign_clock":
+        return {"text": "I can check this computer's local time only. " + clock_text()}
     if cmd == "documents":
         subprocess.Popen(["explorer.exe", "shell:Personal"])
         return {"text": "Opened Documents."}

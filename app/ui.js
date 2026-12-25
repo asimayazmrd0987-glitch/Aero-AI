@@ -32,7 +32,8 @@ document
 let enabled = true,
   speech = new LiveSpeech(),
   locked = false,
-  models = [], modelError = "",
+  models = [],
+  modelError = "",
   chatModel = "",
   visionModel = "",
   auto = true;
@@ -128,7 +129,7 @@ function log(text, kind = "assistant") {
   $("hero").hidden = true;
   const e = el("section", "", historyBox);
   e.className = kind;
-  el("b", kind === "user" ? "You" : "Arrow", e);
+  el("b", kind === "user" ? "You" : "Aero", e);
   e.append(document.createTextNode(text));
   historyBox.scrollTop = historyBox.scrollHeight;
   return e;
@@ -138,7 +139,7 @@ function error(e) {
   close();
   log(
     e.message === "Failed to fetch"
-      ? "Arrow is offline. Open Start-Arrow.bat again."
+      ? "Aero is offline. Open Start-Aero.bat again."
       : e.message,
     "error",
   );
@@ -235,9 +236,12 @@ function response(r, existing) {
 }
 async function refresh() {
   try {
-    models = (await post("models")).models; modelError = "";
+    models = (await post("models")).models;
+    modelError = "";
   } catch {
-    models = []; modelError = "Could not check Ollama models. Make sure Ollama is running, then refresh models.";
+    models = [];
+    modelError =
+      "Could not check Ollama models. Make sure Ollama is running, then refresh models.";
   }
 
   if (!models.includes(visionModel))
@@ -247,6 +251,7 @@ async function refresh() {
       "";
   if (!models.includes(chatModel))
     chatModel = models.find((m) => m !== visionModel) || models[0] || "";
+  if (!$("models")) return;
   $("models").classList.toggle("online", !!models.length);
   $("mstatus").textContent = models.length
     ? "Ollama · " + models.length
@@ -259,7 +264,11 @@ function modelSettings() {
     "Desktop commands work without Ollama. For AI questions and screen analysis, start Ollama and install a compatible model.",
   );
   if (!models.length)
-    el("p", modelError || "No local models detected. See README.txt for installation.");
+    el(
+      "p",
+      modelError ||
+        "No local models detected. See README.txt for installation.",
+    );
   for (const [label, chosen, cb] of [
     ["Chat model", chatModel, (v) => (chatModel = v)],
     ["Vision model", visionModel, (v) => (visionModel = v)],
@@ -386,6 +395,7 @@ function execute(t) {
   const text = t.trim();
   if (!text || locked) return;
   close();
+  $("review").hidden = true;
   $("command").value = "";
   speech.stop();
   log(text, "user");
@@ -397,7 +407,10 @@ function execute(t) {
       return;
     }
     if (result.request === "chat") {
-      if (!chatModel) { $("status").textContent = "Starting AI..."; await startupModels; }
+      if (!chatModel) {
+        $("status").textContent = "Checking Ollama…";
+        await refresh();
+      }
       if (!chatModel) {
         const item = log(
           "This needs a local chat model, or try a command from the list.",
@@ -415,23 +428,64 @@ function execute(t) {
     response(result);
   });
 }
-function listen() {
+const micInput = new Microphone();
+if (!micInput.available)
+  $("status").textContent =
+    "Windows Speech mode · Run Setup-Aero.bat for offline microphone controls.";
+const displayName = document.querySelector("#hero strong").textContent;
+const greeting =
+  displayName === "there."
+    ? "Hello!"
+    : "Hello, " + displayName.slice(0, -1) + "!";
+async function listen(test = false) {
   if (locked || dialog.open) return;
   speech.stop();
-  document.body.classList.add("listening");
+  $("review").hidden = true;
+  const draft = $("command").value;
   let heard = "";
-  job("Listening for one command…", async () => {
-    const r = await post("listen");
-    $("command").value = r.heard;
-    if (auto && r.confidence >= 0.62) heard = r.heard;
-    else {
-      $("command").focus();
-      log("Check the words in the box and press Enter when ready.");
+  await job("Starting microphone…", async () => {
+    let result;
+    if (micInput.native) {
+      $("status").textContent =
+        "Windows Speech · Speak once after initialization…";
+      result = await post("listen");
+    } else {
+      const pcm = await micInput.capture();
+      if (!pcm) return;
+      $("status").textContent = "Recognizing locally…";
+      result = await post("transcribe", { pcm });
     }
-  }).then(() => {
-    if (heard) execute(heard);
+    if (test) {
+      log(
+        "Microphone test · I heard “" + result.heard + "”. No command was run.",
+      );
+      return;
+    }
+    if ($("command").value !== draft || draft.trim() || dialog.open) {
+      log(
+        "I heard “" +
+          result.heard +
+          "”. I kept your draft and did not run the command.",
+      );
+      return;
+    }
+    if (auto && !result.review && result.confidence >= 0.62) {
+      heard = result.heard;
+      return;
+    }
+    $("command").value = result.heard;
+    $("heardText").textContent =
+      "I heard “" + result.heard + "”. Edit below or press Run.";
+    $("review").hidden = false;
+    $("command").focus();
   });
+  if (heard) execute(heard);
 }
+$("retryMic").onclick = () => {
+  $("command").value = "";
+  listen();
+};
+$("approve").onclick = () => execute($("command").value);
 function files() {
   modal("Organize files");
   el(
@@ -466,10 +520,12 @@ function help() {
   modal("Try a command");
   el(
     "p",
-    "Click any example to run it. Press Ctrl + Space while Arrow is in focus to speak once.",
+    "Click any example to run it. Press Ctrl + Space while Aero is in focus to speak once.",
   );
   for (const c of [
-    "Hello Arrow",
+    "What is the time?",
+    "Open YouTube",
+    "Hello Aero",
     "Open Google Chrome",
     "Search YouTube for Excel tutorials",
     "Search Google for Excel shortcuts",
@@ -486,10 +542,14 @@ function help() {
 }
 $("settings").onclick = () => {
   modal("Settings");
+  micInput.settings(content, () => {
+    close();
+    listen(true);
+  });
   el("b", "Voice · English (United States)");
   el(
     "p",
-    "Arrow reads answers as sentences arrive. The microphone listens once per click. Press Escape to stop the voice without interrupting the text.",
+    "Aero reads answers as sentences arrive. The microphone listens once per click. Press Escape to stop the voice without interrupting the text.",
   );
   const mode = el("select", "");
   mode.setAttribute("aria-label", "Speech engine");
@@ -502,10 +562,7 @@ $("settings").onclick = () => {
     speech.preferNeural = mode.value === "neural";
   };
   if (!speech.neural)
-    el(
-      "p",
-      "Run Install-Voice.bat, then restart Arrow to enable neural speech.",
-    );
+    el("p", "Run Setup-Aero.bat, then restart Aero to enable neural speech.");
   const speedLabel = el("label", "Voice speed");
   const speed = el("input", "", speedLabel);
   speed.type = "range";
@@ -523,9 +580,7 @@ $("settings").onclick = () => {
   check.type = "checkbox";
   check.checked = auto;
   check.onchange = () => (auto = check.checked);
-  btn("Play welcome", () =>
-    say("Hello! What can I help you with today?"),
-  );
+  btn("Play welcome", () => say(greeting + " What can I help you with today?"));
   btn("Test voice", () =>
     say(
       "The current time is " +
@@ -545,7 +600,7 @@ $("composer").onsubmit = (e) => {
   execute($("command").value);
 };
 $("command").onkeydown = (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     execute(e.target.value);
   }
@@ -556,12 +611,11 @@ document.onkeydown = (e) => {
     listen();
   }
 };
-$("mic").onclick = listen;
+$("mic").onclick = () => listen();
 $("files").onclick = files;
 $("models").onclick = modelSettings;
 $("help").onclick = help;
-$("orb").onclick = () =>
-  say("Hello! What can I help you with today?");
+$("orb").onclick = () => say(greeting + " What can I help you with today?");
 $("sound").onclick = () => {
   enabled = !enabled;
   icon($("sound"), enabled ? "audio" : "mute");
@@ -570,11 +624,15 @@ $("sound").onclick = () => {
 };
 $("stopVoice").onclick = () => speech.stop();
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") speech.stop();
+  if (event.key === "Escape") {
+    speech.stop();
+    micInput.cancel?.();
+  }
 });
 $("clear").onclick = () => {
   speech.stop();
   historyBox.replaceChildren();
+  $("review").hidden = true;
   $("command").value = "";
   $("hero").hidden = false;
 };
@@ -584,12 +642,12 @@ document
   .querySelectorAll("[data-command]")
   .forEach((b) => (b.onclick = () => execute(b.dataset.command)));
 $("off").onclick = async () => {
-  if (confirm("Stop Arrow Desktop?")) {
+  if (confirm("Stop Aero AI?")) {
     try {
       await post("shutdown");
       speech.stop();
       document.body.replaceChildren();
-      el("p", "Arrow is stopped. You can close this window.", document.body);
+      el("p", "Aero is stopped. You can close this window.", document.body);
     } catch (e) {
       error(e);
     }
@@ -599,7 +657,11 @@ async function discoverAtStartup(remaining = 12) {
   if (!$("models")) return;
   await refresh();
   if (!$("models")) return;
-  if (dialog.open && $("heading").textContent === "Local models") modelSettings();
-  if (modelError && remaining > 1) { await new Promise((resolve) => setTimeout(resolve, 5000)); return discoverAtStartup(remaining - 1); }
+  if (dialog.open && $("heading").textContent === "Local models")
+    modelSettings();
+  if (modelError && remaining > 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    return discoverAtStartup(remaining - 1);
+  }
 }
-const startupModels = discoverAtStartup();
+discoverAtStartup();

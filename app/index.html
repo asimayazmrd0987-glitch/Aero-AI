@@ -5,16 +5,18 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="session" content="__TOKEN__" />
     <meta name="neural" content="__NEURAL__" />
-    <title>Arrow Desktop · Live Voice</title>
+    <meta name="asr" content="__ASR__" />
+    <title>Aero AI · Live Voice</title>
     <link rel="icon" href="/arrow.svg" />
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/speech.js"></script>
+    <script defer src="/microphone.js"></script>
     <script defer src="/ui.js"></script>
   </head>
   <body>
     <header>
       <div class="brand">
-        <img src="/arrow.svg" alt="" />Arrow <span>Desktop</span>
+        <img src="/arrow.svg" alt="" />Aero <span>AI</span>
       </div>
       <nav>
         <button id="models"><i></i><span id="mstatus">Models</span></button
@@ -32,8 +34,8 @@
         ></button
         ><button
           id="off"
-          title="Stop Arrow"
-          aria-label="Stop Arrow"
+          title="Stop Aero"
+          aria-label="Stop Aero"
           data-icon="power"
         ></button>
       </nav>
@@ -52,6 +54,22 @@
         <div id="voiceBar">
           <span id="voiceState" role="status"></span
           ><button id="stopVoice" hidden>Stop speech · Esc</button>
+        </div>
+        <div id="recorder" hidden>
+          <span id="inputName"></span
+          ><meter
+            id="meter"
+            min="0"
+            max="100"
+            value="0"
+            aria-label="Microphone volume"
+          ></meter>
+          <button id="finishMic">Done</button
+          ><button id="cancelMic">Cancel</button>
+        </div>
+        <div id="review" hidden>
+          <span id="heardText"></span><button id="retryMic">Try again</button
+          ><button id="approve">Run</button>
         </div>
         <form id="composer">
           <textarea

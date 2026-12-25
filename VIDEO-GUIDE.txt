@@ -2,6 +2,7 @@ I Built My Own Free ChatGPT Skydive Alternative for Windows | No Subscription
 
 BEFORE YOU RECORD
 
+Launch Start-Demo.bat for the personalized greeting.
 Use a clean Windows profile with the display name Reid Hollis. Check that
 your real account name is hidden in Explorer, Notepad, the taskbar, browser
 profile, notifications, and the recording overlay. Use a clean Chrome profile
@@ -12,24 +13,25 @@ feedback. Test the welcome, recording levels and installed models first.
 
 DEMO SEQUENCE
 
-1. Show the Arrow home screen and click the glowing logo.
-   Arrow says, "Hello! What can I help you with today?"
+1. Show the Aero home screen and click the glowing logo.
+   Aero says, "Hello, Reid Hollis! What can I help you with today?"
 
    Narration: “My first desktop assistant could open a browser and tell me
    my location. This time, I wanted an assistant that could do real work
    on my Windows PC. Let’s start with a messy folder.”
 
-2. Say “Open demo downloads.” Show the seven loose files. Return to Arrow.
+2. Say “Open demo downloads.” Show the seven loose files. Return to Aero.
    Say “Organize demo downloads.” Show the preview, approve it and reopen
    the folder. Reveal the folders. Try “Undo demo downloads” on camera to
    show the viewer how to reverse the move.
 
 3. Say “Open Notepad and write a meeting agenda.” Show the saved agenda.
-   Mention that this command uses a template. Return to Arrow with Alt+Tab.
+   Mention that this command uses a template. Return to Aero with Alt+Tab.
 
-4. Say “Open Google Chrome.” Return to Arrow and say “Search YouTube for
+4. Say “Open Google Chrome.” Return to Aero and say “Search YouTube for
    Excel tutorials.” Show the actual results. Each voice command starts with
-   a microphone click or Ctrl + Space while Arrow is in focus.
+   a microphone click or Ctrl + Space while Aero is in focus. Review the
+   search phrase and click Run. Ask the time and compare it to the taskbar.
 
 5. Open Demo-Error.html in a separate browser window. This is an explicitly
    labeled fictional example. Say “Explain this error message.” Select just
