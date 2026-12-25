@@ -13,7 +13,7 @@ feedback. Test the welcome, recording levels and installed models first.
 DEMO SEQUENCE
 
 1. Show the Arrow home screen and click the glowing logo.
-   Arrow says, “Hey, Reid Hollis! What can I help you with today?”
+   Arrow says, "Hello! What can I help you with today?"
 
    Narration: “My first desktop assistant could open a browser and tell me
    my location. This time, I wanted an assistant that could do real work

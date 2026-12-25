@@ -5,6 +5,7 @@ import json
 import os
 import secrets
 import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -14,7 +15,7 @@ from pathlib import Path
 from actions import SYSTEM, Organizer, act, browser_path, note
 import live_voice
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(sys._MEIPASS) / "app" if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 organizer = Organizer()
 TOKEN = secrets.token_urlsafe(32)
 mic_lock = threading.Lock()
@@ -71,7 +72,7 @@ def build_chat(d):
     if details.get("remote_host") or details.get("remote_model"):
         raise ValueError("Remote models are disabled.")
     question = bounded(d.get("question"))
-    prompt = "You are Arrow, a desktop assistant for Reid Hollis. Use conversational American English and US conventions. Do not infer citizenship or location. Address the user only as Reid Hollis or Reid. You can answer questions but cannot perform actions. Never claim you performed one. Be concise."
+    prompt = "You are Arrow, a desktop assistant. Use conversational English. Do not assume the user's name, citizenship, or location. You can answer questions but cannot perform actions. Never claim you performed one. Be concise."
     msg = {"role": "user", "content": question}
     image = d.get("image")
     if image:
@@ -302,7 +303,7 @@ def run():
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         url = "http://127.0.0.1:" + str(server.server_port)
         print(
-            "Arrow Desktop | Reid Hollis\nOpen "
+            "Arrow Desktop\nOpen "
             + url
             + "\nKeep this window open. Press Ctrl+C to stop.",
             flush=True,

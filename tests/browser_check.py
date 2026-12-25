@@ -73,7 +73,7 @@ with (
     wait_for("speech.source !== null")
     p.keyboard.press("Escape")
     assert p.evaluate("!speech.active")
-    assert "Reid Hollis" in calls[0]
+    assert "Hello!" in calls[0]
 
     def send(t):
         p.fill("#command", t)

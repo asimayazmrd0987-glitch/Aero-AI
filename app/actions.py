@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlencode
 
-OWNER = "Reid Hollis"
+OWNER = "[Name]"
 DATA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ArrowDesktop"
 SYSTEM = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32"
 GROUPS = {
@@ -320,6 +320,8 @@ def parse(text):
             return "plan", scope
         if re.match(r"^(open|show)", low):
             return "folder", scope
+    if re.fullmatch(r"(?:open|show) (?:my )?documents(?: folder)?", low):
+        return "documents", ""
     m = re.search(
         r"\byou\s*tube[, ]+(?:and (?:then )?search (?:for )?|for |search for |search |and find |about )(.+)",
         t,
@@ -368,15 +370,9 @@ def parse(text):
         return "calculator", ""
     if low in ("what time is it", "tell me the time", "time"):
         return "time", ""
-    if low in (
-        "hello arrow",
-        "hello",
-        "hi",
-        "hey",
-        "who am i",
-        "what is my name",
-        "what is my name again",
-    ):
+    if low in ("who am i", "what is my name", "what is my name again"):
+        return "unknown_name", ""
+    if low in ("hello arrow", "hello", "hi", "hey"):
         return "hello", ""
     return "chat", text
 
@@ -387,10 +383,15 @@ def act(text, organizer):
         return organizer.preview(arg, cmd == "undo")
     if cmd in ("screen", "chat"):
         return {"request": cmd, "question": arg}
+    if cmd == "unknown_name":
+        return {"text": "I don't know your name yet."}
     if cmd == "hello":
-        return {"text": f"Hello, {OWNER}. What can I help you with?"}
+        return {"text": "Hello! What can I help you with today?"}
     if cmd == "time":
         return {"text": datetime.datetime.now().strftime("It is %I:%M %p.")}
+    if cmd == "documents":
+        subprocess.Popen(["explorer.exe", "shell:Personal"])
+        return {"text": "Opened Documents."}
     if cmd == "folder":
         path = organizer.root(arg)
         folder(path)

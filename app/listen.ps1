@@ -5,7 +5,7 @@ $info = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizer
 if (-not $info) { throw 'Missing English US speech recognition' }
 $engine = [System.Speech.Recognition.SpeechRecognitionEngine]::new($info)
 try {
-    $phrases = [string[]]@('Hello Arrow', 'Hello', 'Open Google Chrome', 'Open Chrome', 'Open Notepad', 'Open Calculator', 'Open Notepad and write a meeting agenda', 'Open my Downloads folder', 'Organize my Downloads folder', 'Open demo downloads', 'Organize demo downloads', 'Undo demo downloads', 'Undo downloads', 'Search YouTube for Excel tutorials', 'Explain what is on my screen', 'Explain this error message', 'What time is it')
+    $phrases = [string[]]@('Hello Arrow', 'Open YouTube', 'Open Documents', 'Hello', 'Open Google Chrome', 'Open Chrome', 'Open Notepad', 'Open Calculator', 'Open Notepad and write a meeting agenda', 'Open my Downloads folder', 'Organize my Downloads folder', 'Open demo downloads', 'Organize demo downloads', 'Undo demo downloads', 'Undo downloads', 'Search YouTube for Excel tutorials', 'Explain what is on my screen', 'Explain this error message', 'What time is it')
     $builder = [System.Speech.Recognition.GrammarBuilder]::new()
     $builder.Culture = $info.Culture
     $builder.Append([System.Speech.Recognition.Choices]::new($phrases))

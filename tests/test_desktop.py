@@ -28,12 +28,14 @@ class Desktop(unittest.TestCase):
             ("Hello Arrow", "hello"),
             ("Undo demo downloads", "undo"),
             ("Open my Downloads folder", "folder"),
+            ("Open Documents", "documents"),
         ]:
             self.assertEqual(a.parse(t)[0], command, t)
 
     def test_names(self):
-        self.assertIn("Reid Hollis", a.agenda())
-        self.assertIn("Reid Hollis", a.act("Hello", self.o)["text"])
+        self.assertIn("[Name]", a.agenda())
+        self.assertEqual(a.act("Hello", self.o)["text"], "Hello! What can I help you with today?")
+        self.assertEqual(a.act("what is my name", self.o)["text"], "I don't know your name yet.")
 
     def test_youtube(self):
         with patch.object(a, "browser", return_value="Chrome") as launch:
@@ -191,7 +193,7 @@ class Desktop(unittest.TestCase):
                         )
                     self.assertEqual(err.exception.code, 403)
                 self.assertIn(
-                    b"Reid Hollis",
+                    b"Hello!",
                     s.opener.open(
                         urllib.request.Request(
                             url + "/command",

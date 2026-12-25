@@ -32,7 +32,7 @@ document
 let enabled = true,
   speech = new LiveSpeech(),
   locked = false,
-  models = [],
+  models = [], modelError = "",
   chatModel = "",
   visionModel = "",
   auto = true;
@@ -128,7 +128,7 @@ function log(text, kind = "assistant") {
   $("hero").hidden = true;
   const e = el("section", "", historyBox);
   e.className = kind;
-  el("b", kind === "user" ? "Reid Hollis" : "Arrow", e);
+  el("b", kind === "user" ? "You" : "Arrow", e);
   e.append(document.createTextNode(text));
   historyBox.scrollTop = historyBox.scrollHeight;
   return e;
@@ -235,10 +235,11 @@ function response(r, existing) {
 }
 async function refresh() {
   try {
-    models = (await post("models")).models;
+    models = (await post("models")).models; modelError = "";
   } catch {
-    models = [];
+    models = []; modelError = "Could not check Ollama models. Make sure Ollama is running, then refresh models.";
   }
+
   if (!models.includes(visionModel))
     visionModel =
       models.find((m) => /moondream|llava|vision|vl[:\-]|gemma3:4b/i.test(m)) ||
@@ -258,7 +259,7 @@ function modelSettings() {
     "Desktop commands work without Ollama. For AI questions and screen analysis, start Ollama and install a compatible model.",
   );
   if (!models.length)
-    el("p", "No local models detected. See README.txt for installation.");
+    el("p", modelError || "No local models detected. See README.txt for installation.");
   for (const [label, chosen, cb] of [
     ["Chat model", chatModel, (v) => (chatModel = v)],
     ["Vision model", visionModel, (v) => (visionModel = v)],
@@ -396,6 +397,7 @@ function execute(t) {
       return;
     }
     if (result.request === "chat") {
+      if (!chatModel) { $("status").textContent = "Starting AI..."; await startupModels; }
       if (!chatModel) {
         const item = log(
           "This needs a local chat model, or try a command from the list.",
@@ -484,7 +486,7 @@ function help() {
 }
 $("settings").onclick = () => {
   modal("Settings");
-  el("b", "Reid Hollis · English (United States)");
+  el("b", "Voice · English (United States)");
   el(
     "p",
     "Arrow reads answers as sentences arrive. The microphone listens once per click. Press Escape to stop the voice without interrupting the text.",
@@ -522,11 +524,11 @@ $("settings").onclick = () => {
   check.checked = auto;
   check.onchange = () => (auto = check.checked);
   btn("Play welcome", () =>
-    say("Hey, Reid Hollis! What can I help you with today?"),
+    say("Hello! What can I help you with today?"),
   );
   btn("Test voice", () =>
     say(
-      "Reid Hollis, the current time is " +
+      "The current time is " +
         new Date().toLocaleTimeString("en-US", {
           hour: "numeric",
           minute: "2-digit",
@@ -559,7 +561,7 @@ $("files").onclick = files;
 $("models").onclick = modelSettings;
 $("help").onclick = help;
 $("orb").onclick = () =>
-  say("Hey, Reid Hollis! What can I help you with today?");
+  say("Hello! What can I help you with today?");
 $("sound").onclick = () => {
   enabled = !enabled;
   icon($("sound"), enabled ? "audio" : "mute");
@@ -593,4 +595,11 @@ $("off").onclick = async () => {
     }
   }
 };
-refresh();
+async function discoverAtStartup(remaining = 12) {
+  if (!$("models")) return;
+  await refresh();
+  if (!$("models")) return;
+  if (dialog.open && $("heading").textContent === "Local models") modelSettings();
+  if (modelError && remaining > 1) { await new Promise((resolve) => setTimeout(resolve, 5000)); return discoverAtStartup(remaining - 1); }
+}
+const startupModels = discoverAtStartup();

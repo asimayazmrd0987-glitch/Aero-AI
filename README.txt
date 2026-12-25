@@ -1,5 +1,5 @@
 ARROW DESKTOP  |  WINDOWS 10 LIVE VOICE EDITION
-Personal assistant for Reid Hollis  |  English (United States)
+Personal assistant | English (United States)
 
 START HERE
 
